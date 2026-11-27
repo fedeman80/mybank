@@ -1,0 +1,41 @@
+name: myBank-app
+services:
+  account:
+    image: fedeman/account:v1
+    container_name: account-serv
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    networks:
+      - myBank
+  loans:
+    image: fedeman/loans:v1
+    container_name: loans-serv
+    ports:
+      - "8090:8090"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    networks:
+      - myBank
+  cards:
+    image: fedeman/cards:v1
+    container_name: cards-serv
+    ports:
+      - "9000:9000"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    networks:
+      - myBank
+networks:
+  myBank:
+    driver: bridge
