@@ -1,0 +1,21 @@
+services:
+  network:
+    networks:
+      - myBank
+
+  java-service:
+    extends:
+      service: network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+
+  application:
+    extends:
+      service: java-service
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_CONFIG_IMPORT: configserver:http://configserver:8071/
+      SPRING_PROFILES_ACTIVE: "${SPRING_PROFILES_ACTIVE:?Set SPRING_PROFILES_ACTIVE in .env}"

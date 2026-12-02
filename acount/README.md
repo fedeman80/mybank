@@ -23,7 +23,7 @@ Run the application with the wrapper:
 Or run the packaged JAR:
 
 ```powershell
-java -jar target/acount-0.0.1-SNAPSHOT.jar
+java -jar target/account-0.0.1-SNAPSHOT.jar
 ```
 
 The service listens on port `8080` by default. Set `SERVER_PORT` to use a different port.
@@ -50,9 +50,17 @@ Interactive API documentation is available at [http://localhost:8080/swagger-ui/
 
 - The default profile uses an in-memory H2 database named `accountDB`; data is lost when the service stops.
 - The H2 console is available at `http://localhost:8080/h2-console` with JDBC URL `jdbc:h2:mem:accountDB` and credentials `admin` / `admin`.
-- The `qa` and `prod` Spring profiles provide environment-specific service metadata. Activate a profile when running the JAR, for example: `java -jar target/acount-0.0.1-SNAPSHOT.jar --spring.profiles.active=qa`.
+- The `qa` and `prod` Spring profiles provide environment-specific service metadata. Activate a profile when running the JAR, for example: `java -jar target/account-0.0.1-SNAPSHOT.jar --spring.profiles.active=qa`.
 - `SERVER_PORT` overrides the default port `8080`.
 
 ## Docker Compose
 
-The shared workspace's `docker-compose.yaml` is in the `acount` directory and starts account, loans, and cards together. It references the prebuilt images `fedeman/account:v1`, `fedeman/loans:v1`, and `fedeman/cards:v1`; it does not build images from local source changes.
+The shared workspace's `docker-compose.yaml` is in the `acount` directory. Account and Config Server images are built from this checkout and its sibling `configserver` project; loans and cards use the prebuilt images `fedeman/loans:v1` and `fedeman/cards:v1`.
+
+### GitHub config refresh through Hookdeck
+
+1. Copy `.env.example` to `.env` and set two independent random values for `ENCRYPT_KEY` and `GITHUB_WEBHOOK_SECRET`. Do not commit `.env`.
+2. Build and start the account, Config Server, and their dependencies with `docker compose up --build account configserver`.
+3. In another PowerShell window, run `hookdeck listen 8071 github --path /monitor` and keep it running. Use the public URL it prints as the GitHub webhook Payload URL.
+4. In the configuration repository's GitHub webhook settings, select `application/json` and the `Push` event, then set the webhook secret to the same value as `GITHUB_WEBHOOK_SECRET` in `.env`.
+5. Verify the delivery in GitHub/Hookdeck and check Config Server and account logs for monitor handling and Bus refresh. Spring Cloud Config validates GitHub's `X-Hub-Signature-256`; `/monitor` validation must not be disabled.

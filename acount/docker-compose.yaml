@@ -1,41 +1,83 @@
 name: myBank-app
 services:
+  rabbitmq:
+    extends:
+      file: common-config.yaml
+      service: network
+    image: rabbitmq:latest
+    container_name: shop-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    deploy:
+      resources:
+        limits:
+          memory: 600m
+    healthcheck:
+      <<: &healthcheck-timing
+        interval: 10s
+        timeout: 5s
+        retries: 5
+      test: ["CMD", "rabbitmq-diagnostics", "status"]
+  configserver:
+    extends:
+      file: common-config.yaml
+      service: java-service
+    image: "fedeman/configserver:${IMAGE_TAG}"
+    build:
+      context: ../configserver
+      dockerfile: Dockerfile
+    container_name: config-serv
+    ports:
+      - "8071:8071"
+    healthcheck:
+      <<: *healthcheck-timing
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8071/actuator/health/readiness"]
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+      ENCRYPT_KEY: "${ENCRYPT_KEY:?Set ENCRYPT_KEY in .env}"
+      SPRING_CLOUD_CONFIG_SERVER_MONITOR_GITHUB_WEBHOOK_SECRET: "${GITHUB_WEBHOOK_SECRET:?Set GITHUB_WEBHOOK_SECRET in .env}"
+      SPRING_RABBITMQ_USERNAME: "${SPRING_RABBITMQ_USERNAME:?Set SPRING_RABBITMQ_USERNAME in .env}"
+      SPRING_RABBITMQ_PASSWORD: "${SPRING_RABBITMQ_PASSWORD:?Set SPRING_RABBITMQ_PASSWORD in .env}"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
   account:
-    image: fedeman/account:v1
+    extends:
+      file: common-config.yaml
+      service: application
+    image: "fedeman/account:${IMAGE_TAG}"
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: account-serv
     ports:
       - "8080:8080"
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          memory: 700m
-    networks:
-      - myBank
+    depends_on:
+      configserver:
+        condition: service_healthy
   loans:
-    image: fedeman/loans:v1
+    extends:
+      file: common-config.yaml
+      service: application
+    image: "fedeman/loans:${IMAGE_TAG}"
     container_name: loans-serv
     ports:
       - "8090:8090"
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          memory: 700m
-    networks:
-      - myBank
+    depends_on:
+      configserver:
+        condition: service_healthy
   cards:
-    image: fedeman/cards:v1
+    extends:
+      file: common-config.yaml
+      service: application
+    image: "fedeman/cards:${IMAGE_TAG}"
     container_name: cards-serv
     ports:
       - "9000:9000"
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          memory: 700m
-    networks:
-      - myBank
+    depends_on:
+      configserver:
+        condition: service_healthy
 networks:
   myBank:
     driver: bridge

@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 @Validated
 public class AccountController implements AccountApi {
 
-  @Value("${build.version}")
+  @Value("${build.version:local}")
   private String buildVersion;
 
   private final Environment environment;

@@ -14,7 +14,7 @@ import com.mybank.acount.repository.CustomerRepository;
 import com.mybank.acount.service.AccountsService;
 import jakarta.transaction.Transactional;
 import java.util.List;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 import org.springframework.stereotype.Service;
 
@@ -53,11 +53,10 @@ public class AccountServiceImpl implements AccountsService {
   }
 
   private Accounts createNewAccount(Customer customer) {
-    Random r = new Random();
-    int rand = r.nextInt(50);
     Accounts newAccount = new Accounts();
     newAccount.setCustomerId(customer.getCustomerId());
-    newAccount.setAccountNumber(100_000_000L + (rand * 900_000_000L));
+    newAccount.setAccountNumber(
+        ThreadLocalRandom.current().nextLong(100_000_000L, 1_000_000_000L));
     newAccount.setAccountType(AccountType.CHECKING);
     newAccount.setBranchAddress("123 Main St");
 
